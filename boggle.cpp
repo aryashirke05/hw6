@@ -95,5 +95,30 @@ bool boggleHelper(const std::set<std::string>& dict, const std::set<std::string>
 								   std::string word, std::set<std::string>& result, unsigned int r, unsigned int c, int dr, int dc)
 {
 //add your solution here!
+  if (r >= board.size() || c >= board.size()){
+    return false;
+  }
 
+  word += board[r][c];
+  // Check if word is a true prefix
+  if (prefix.find(word) == prefix.end() && dict.find(word) == dict.end()){
+    return false;
+  }
+
+  // Check if the word is a full dictionary word
+  bool found = false;
+  if(dict.find(word) != dict.end()){
+    found = true;
+  }
+
+  // Searching
+  bool longer = boggleHelper(
+    dict, prefix, board, word, result, r+dr, c+dc, dr, dc
+  );
+
+  // Save the longest word
+  if (found && !longer){
+    result.insert(word);
+  }
+  return found || longer;
 }
