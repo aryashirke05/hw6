@@ -44,5 +44,34 @@ int main()
     }
     ht.insert({"hi7",17});
     cout << "size: " << ht.size() << endl;
+
+    for ( int i = 0; i < 100; i++){
+      string key = "test" + to_string(i);
+      ht.insert({key, i});
+    }
+    cout<< " Final size: " << ht.size() << endl;
+    
+    NoSpaceProber<string> np;
+    HashTable<string, int, NoSpaceProber<string>> test(0.9, np);
+    try{
+      test.insert({"apple", 10});
+    }
+    catch (const logic_error& e){
+      cout <<"Successfully caught: " << e.what() << endl;
+    }
+
+    HashTable<string, int> testDeleted(0.5);
+    for (int i=0; i < 6; i++){
+      testDeleted.insert({"key" + to_string(i), i});
+    }
+    testDeleted.remove("key1");
+    testDeleted.remove("key2");
+
+    testDeleted.insert({"newkey", 100});
+
+    cout << "Final size: " << testDeleted.size() << endl;
+    cout << "key1 exists: " << (testDeleted.find("key1") != nullptr) << endl;
+    cout << "key2 exists: " << (testDeleted.find("key2") != nullptr) << endl;
     return 0;
+
 }

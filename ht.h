@@ -352,7 +352,7 @@ void HashTable<K,V,Prober,Hash,KEqual>::insert(const ItemType& p)
   // Make loading factor is good
   double load_fact = (double)occupied_ / table_.size();
 
-  if (load_fact >= alpha_ || h == npos)
+  if (load_fact >= alpha_)
   {
     resize();
     h = probe(p.first);
@@ -457,38 +457,40 @@ void HashTable<K,V,Prober,Hash,KEqual>::resize()
 
   // Keep old table and go to next capacity
   std::vector<HashItem*> oldTable = table_;
-  mIndex_++;
+  HASH_INDEX_T oldIndex = mIndex_;
+  size_t oldSize = size_, oldOccupied = occupied_;
 
   // Make empty table
-  table_.clear();
-  table_.resize(CAPACITIES[mIndex_], nullptr);
+  mIndex_++;
+  table_.assign(CAPACITIES[mIndex_], nullptr);
   size_ = 0;
   occupied_ = 0;
 
   // Rehash old items
   for (size_t i = 0; i < oldTable.size(); i++)
   {
-    if (oldTable[i] != nullptr)
+    if (oldTable[i] != nullptr && !oldTable[i]->deleted)
     {
-      // Delete removed items
-      if(oldTable[i]->deleted){
-        delete oldTable[i];
+      HASH_INDEX_T h = probe(oldTable[i]->item.first);
+      if (h == npos){
+        table_ = oldTable;
+        mIndex_ = oldIndex;
+        size_ = oldSize;
+        occupied_ = oldOccupied;
+        throw std::logic_error("Rehash failed");
       }
-      else
-      {
-        // Find new position
-        HASH_INDEX_T h = probe(oldTable[i]->item.first);
-        if (h == npos){
-          throw std::logic_error("Rehash failed");
-        }
-
-        // Pointer goes to new table
-        table_[h] = oldTable[i];
-        size_++;
-        occupied_++;
-      }
+      // Pointer goes to new table
+      table_[h] = oldTable[i];
+      size_++;
+      occupied_++;
+      
     }
   } 
+  for (size_t i = 0; i < oldTable.size(); i++){
+    if(oldTable[i] != nullptr && oldTable[i]->deleted){
+      delete oldTable[i];
+    }
+  }
 }
 
 // Almost complete
@@ -529,5 +531,16 @@ void HashTable<K, V, Prober, Hash, KEqual>::reportAll(std::ostream& out) const
 		}
 	}
 }
+
+template <typename K>
+struct NoSpaceProber : public Prober<K>
+{
+  void init(const HASH_INDEX_T& start, const HASH_INDEX_T& m, const K& key){
+    Prober<K>::init(start, m, key);
+  }
+  HASH_INDEX_T next(){
+    return this->npos;
+  }
+};
 
 #endif
